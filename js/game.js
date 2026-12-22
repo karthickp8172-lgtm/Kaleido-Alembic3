@@ -7,6 +7,9 @@
 
   // DOM references
   const levelIndicator = document.getElementById('level-indicator');
+  const scoreCounter = document.getElementById('score-counter');
+  const nodesCounter = document.getElementById('nodes-counter');
+  const elixirsCounter = document.getElementById('elixirs-counter');
   const movesCounter = document.getElementById('moves-counter');
   const resonanceCounter = document.getElementById('resonance-counter');
   const tempCounter = document.getElementById('temp-counter');
@@ -136,7 +139,8 @@
 
     // Update Grimoire UI
     levelIndicator.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
-    movesCounter.textContent = '0';
+    if (movesCounter) movesCounter.textContent = '0';
+    if (scoreCounter) scoreCounter.textContent = '1000';
     levelElement.textContent = lvl.element;
     levelTitle.textContent = lvl.title;
     levelObjective.textContent = lvl.objective;
@@ -200,7 +204,7 @@
     state.targetAngle += dir * stepAngle;
 
     moves += 1;
-    movesCounter.textContent = String(moves);
+    if (movesCounter) movesCounter.textContent = String(moves);
     hintRingIdx = -1;
 
     playChime(392 + ringIdx * 65 + (dir > 0 ? 30 : 0), 0.12);
@@ -285,7 +289,25 @@
     const lvl = LEVELS[currentLevelIdx];
     const { alignedCount } = validatePuzzleState();
     const pct = Math.round((alignedCount / lvl.sectors) * 100);
-    resonanceCounter.textContent = `${pct}%`;
+    if (resonanceCounter) resonanceCounter.textContent = `${pct}%`;
+    if (nodesCounter) nodesCounter.textContent = `${alignedCount} / ${lvl.sectors}`;
+
+    // Count isolated pure elixirs across the 4 quadrants
+    const sectorsPerQuad = Math.max(1, Math.floor(lvl.sectors / 4));
+    let isolatedElixirs = 0;
+    for (let q = 0; q < 4; q++) {
+      let qAligned = 0;
+      for (let k = 0; k < sectorsPerQuad; k++) {
+        if (isSectorAligned((q * sectorsPerQuad + k) % lvl.sectors)) qAligned++;
+      }
+      if (qAligned === sectorsPerQuad) isolatedElixirs++;
+    }
+    if (elixirsCounter) elixirsCounter.textContent = `${isolatedElixirs} / 4`;
+
+    const peakTemp = Math.round(Math.max(...flaskTemps));
+    const liveScore = Math.max(100, 1000 - moves * 40 - peakTemp * 5);
+    if (scoreCounter) scoreCounter.textContent = String(liveScore);
+
     return alignedCount;
   }
 
