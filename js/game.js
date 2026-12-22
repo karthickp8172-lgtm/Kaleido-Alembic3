@@ -33,6 +33,7 @@
   const winModal = document.getElementById('win-modal');
   const winSubtitle = document.getElementById('win-subtitle');
   const winMoves = document.getElementById('win-moves');
+  const winScore = document.getElementById('win-score');
   const winOpus = document.getElementById('win-opus');
   const winFact = document.getElementById('win-fact');
   const btnReplay = document.getElementById('btn-replay');
@@ -195,9 +196,10 @@
     hintRingIdx = -1;
 
     playChime(392 + ringIdx * 65 + (dir > 0 ? 30 : 0), 0.12);
-    const alignedCount = updateResonance();
+    updateResonance();
+    const { nodesConnected, noConflicts, noOverheat } = validatePuzzleState();
 
-    if (alignedCount === lvl.sectors) {
+    if (nodesConnected && noConflicts && noOverheat && !isFailed) {
       triggerWin();
     }
   }
@@ -286,10 +288,15 @@
     setTimeout(() => playChime(783.99, 0.4), 220);
 
     const lvl = LEVELS[currentLevelIdx];
+    const peakTemp = Math.round(Math.max(...flaskTemps));
+    const score = Math.max(100, 1000 - moves * 40 - peakTemp * 5);
+
     winSubtitle.textContent = `${lvl.title} resonates in full harmony.`;
     winMoves.textContent = String(moves);
+    if (winScore) winScore.textContent = String(score);
     winOpus.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
     winFact.textContent = lvl.winFact;
+    btnContinue.textContent = currentLevelIdx === 0 ? 'Continue to Level 2 ▶' : 'Next Opus ▶';
 
     setTimeout(() => {
       winModal.classList.remove('hidden');
