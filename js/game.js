@@ -87,7 +87,7 @@
   let hoveredRing = -1;
   let hoveredSide = 0; // -1 left (CCW), 1 right (CW)
 
-  // Ambient floating motes
+  // Ambient floating motes & burst particles
   const motes = Array.from({ length: 28 }, () => ({
     angle: Math.random() * Math.PI * 2,
     radius: 60 + Math.random() * 290,
@@ -95,6 +95,43 @@
     size: 1 + Math.random() * 2.2,
     alpha: 0.2 + Math.random() * 0.5
   }));
+  const burstParticles = [];
+
+  function spawnBurst(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.2 + Math.random() * 3.2;
+      burstParticles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 1,
+        color,
+        size: 2 + Math.random() * 2.5
+      });
+    }
+  }
+
+  let bgmStarted = false;
+  let bgmGain = null;
+  function startAmbience() {
+    if (!soundEnabled || bgmStarted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      bgmGain = audioCtx.createGain();
+      bgmGain.gain.setValueAtTime(0.025, audioCtx.currentTime);
+      bgmGain.connect(audioCtx.destination);
+
+      [130.81, 196.0, 261.63].forEach((freq) => {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.connect(bgmGain);
+        osc.start();
+      });
+      bgmStarted = true;
+    } catch (_) {}
+  }
 
   function playChime(freq = 523.25, duration = 0.14) {
     if (!soundEnabled) return;
@@ -211,8 +248,16 @@
     hintRingIdx = -1;
 
     playChime(392 + ringIdx * 65 + (dir > 0 ? 30 : 0), 0.12);
+    startAmbience();
+    const prevAligned = Number(nodesCounter?.textContent?.split('/')[0] || 0);
     updateResonance();
-    const { nodesConnected, noConflicts, noOverheat } = validatePuzzleState();
+    const { nodesConnected, noConflicts, noOverheat, alignedCount } = validatePuzzleState();
+    if (alignedCount > prevAligned) {
+      playChime(659.25, 0.15);
+      spawnBurst(0, 0, '#ffeaa7', 10);
+    } else if (!noConflicts) {
+      playChime(220, 0.14);
+    }
 
     if (nodesConnected && noConflicts && noOverheat && !isFailed) {
       triggerWin();
@@ -518,6 +563,9 @@
   btnSound.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
     btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+    if (bgmGain && audioCtx) {
+      bgmGain.gain.setValueAtTime(soundEnabled ? 0.025 : 0, audioCtx.currentTime);
+    }
   });
 
   btnHint.addEventListener('click', () => {
@@ -828,7 +876,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillText('⚗', 0, 2);
 
-    // 5. Ambient Mystical Motes
+    // 5. Ambient Mystical Motes & Burst Particles
     motes.forEach((m) => {
       m.angle += m.speed;
       const mx = Math.cos(m.angle) * m.radius;
@@ -838,6 +886,23 @@
       ctx.fillStyle = `rgba(229, 193, 88, ${m.alpha})`;
       ctx.fill();
     });
+
+    for (let i = burstParticles.length - 1; i >= 0; i--) {
+      const p = burstParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= 0.028;
+      if (p.life <= 0) {
+        burstParticles.splice(i, 1);
+        continue;
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.life;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
 
     ctx.restore();
     requestAnimationFrame(draw);
