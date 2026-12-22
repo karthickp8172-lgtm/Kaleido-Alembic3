@@ -36,28 +36,29 @@ window.ALEMBIC_LEVELS = [
   },
   {
     id: 2,
-    element: 'Distillation',
+    element: 'Distillation (Dual-Target)',
     title: 'II. The Alembic\'s Breath',
-    sectors: 6,
-    objective: 'Align three concentric rings. Quartz (◇) panes are neutral prisms that transmit any tincture.',
-    lore: 'The alembic (from Arabic "al-inbīq") was perfected by 8th-century polymath Jabir ibn Hayyan to separate liquids by boiling and condensation—the birth of modern distillation.',
+    sectors: 8,
+    heatRate: 0.26,
+    objective: 'Dual-Target Challenge: Align 3 rings across 8 Charged Nodes to isolate two distinct Pure Elixir pairs before the flasks overheat!',
+    lore: 'The alembic (from Arabic "al-inbīq") was perfected by 8th-century polymath Jabir ibn Hayyan to separate liquids by boiling and condensation. Split lanes require careful charge balancing.',
     winFact: 'Did you know? Jabir ibn Hayyan\'s distillation apparatus allowed him to isolate acetic acid (vinegar) and paved the way for purifying alcohol and essential oils.',
-    target: ['amber', 'sapphire', 'ruby', 'amber', 'emerald', 'sapphire'],
+    target: ['amber', 'sapphire', 'ruby', 'emerald', 'amber', 'sapphire', 'ruby', 'emerald'],
     rings: [
       {
         name: 'Inner Core Ring',
-        segments: ['amber', 'pearl', 'ruby', 'amber', 'emerald', 'sapphire'],
-        initialOffset: 1
+        segments: ['amber', 'pearl', 'ruby', 'emerald', 'amber', 'sapphire', 'ruby', 'emerald'],
+        initialOffset: 2
       },
       {
-        name: 'Medial Ring',
-        segments: ['amber', 'sapphire', 'pearl', 'amber', 'emerald', 'sapphire'],
-        initialOffset: 3
+        name: 'Medial Split Ring',
+        segments: ['amber', 'sapphire', 'pearl', 'emerald', 'amber', 'sapphire', 'pearl', 'emerald'],
+        initialOffset: 5
       },
       {
         name: 'Outer Nave Ring',
-        segments: ['amber', 'sapphire', 'ruby', 'pearl', 'emerald', 'sapphire'],
-        initialOffset: 5
+        segments: ['amber', 'sapphire', 'ruby', 'pearl', 'amber', 'sapphire', 'ruby', 'emerald'],
+        initialOffset: 7
       }
     ]
   },

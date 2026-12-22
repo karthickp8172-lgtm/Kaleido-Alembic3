@@ -714,8 +714,9 @@
 
         // Update flask temperature when active in-game
         if (!isWon && !isFailed && !gameShell.classList.contains('hidden')) {
+          const heatRate = lvl.heatRate || 0.14;
           if (qConflict) {
-            flaskTemps[q] = Math.min(100, flaskTemps[q] + 0.14);
+            flaskTemps[q] = Math.min(100, flaskTemps[q] + heatRate);
           } else {
             flaskTemps[q] = Math.max(0, flaskTemps[q] - 0.18);
           }
