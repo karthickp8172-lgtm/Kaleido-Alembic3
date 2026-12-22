@@ -30,6 +30,22 @@
   const btnReplay = document.getElementById('btn-replay');
   const btnContinue = document.getElementById('btn-continue');
 
+  // Title Screen & Menu DOM
+  const titleScreen = document.getElementById('title-screen');
+  const gameShell = document.getElementById('game-shell');
+  const btnStartGame = document.getElementById('btn-start-game');
+  const btnLevelSelect = document.getElementById('btn-level-select');
+  const btnInstructions = document.getElementById('btn-instructions');
+  const btnExitGame = document.getElementById('btn-exit-game');
+  const btnMainMenu = document.getElementById('btn-main-menu');
+
+  const levelSelectModal = document.getElementById('level-select-modal');
+  const levelGrid = document.getElementById('level-grid');
+  const btnCloseLevels = document.getElementById('btn-close-levels');
+
+  const instructionsModal = document.getElementById('instructions-modal');
+  const btnCloseInstructions = document.getElementById('btn-close-instructions');
+
   const TINCTURES = window.ALEMBIC_TINCTURES;
   const LEVELS = window.ALEMBIC_LEVELS;
 
@@ -449,6 +465,77 @@
     ctx.restore();
     requestAnimationFrame(draw);
   }
+
+  // Menu & Navigation
+  function showGame(levelIdx = 0) {
+    titleScreen.classList.add('hidden');
+    levelSelectModal.classList.add('hidden');
+    instructionsModal.classList.add('hidden');
+    gameShell.classList.remove('hidden');
+    loadLevel(levelIdx);
+  }
+
+  function showTitleScreen() {
+    gameShell.classList.add('hidden');
+    winModal.classList.add('hidden');
+    titleScreen.classList.remove('hidden');
+  }
+
+  function populateLevelGrid() {
+    levelGrid.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+      const tile = document.createElement('button');
+      tile.className = 'level-tile';
+      tile.innerHTML = `
+        <span class="level-tile-badge">${lvl.element}</span>
+        <span class="level-tile-title">${lvl.title}</span>
+      `;
+      tile.addEventListener('click', () => {
+        playChime(523.25, 0.14);
+        showGame(idx);
+      });
+      levelGrid.appendChild(tile);
+    });
+  }
+
+  btnStartGame.addEventListener('click', () => {
+    playChime(523.25, 0.16);
+    showGame(0);
+  });
+
+  btnLevelSelect.addEventListener('click', () => {
+    playChime(440, 0.12);
+    populateLevelGrid();
+    levelSelectModal.classList.remove('hidden');
+  });
+
+  btnCloseLevels.addEventListener('click', () => {
+    levelSelectModal.classList.add('hidden');
+  });
+
+  btnInstructions.addEventListener('click', () => {
+    playChime(440, 0.12);
+    instructionsModal.classList.remove('hidden');
+  });
+
+  btnCloseInstructions.addEventListener('click', () => {
+    instructionsModal.classList.add('hidden');
+  });
+
+  btnMainMenu.addEventListener('click', () => {
+    playChime(392, 0.12);
+    showTitleScreen();
+  });
+
+  btnExitGame.addEventListener('click', () => {
+    playChime(330, 0.18);
+    window.close();
+    // Fallback if browser blocks window.close() on user-opened tabs
+    const tagline = document.querySelector('.logo-tagline');
+    if (tagline) {
+      tagline.textContent = 'May your elements remain in harmony. You may close this tab.';
+    }
+  });
 
   // Initialize
   loadLevel(0);

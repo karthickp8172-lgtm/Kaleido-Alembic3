@@ -12,7 +12,87 @@
 <body>
   <div class="cathedral-bg" aria-hidden="true"></div>
 
-  <div class="app-shell">
+  <!-- Main Title Screen -->
+  <section id="title-screen" class="title-screen" aria-label="Main Menu">
+    <div class="stained-glass-backdrop" aria-hidden="true">
+      <div class="rose-halo"></div>
+      <div class="glass-shard shard-1"></div>
+      <div class="glass-shard shard-2"></div>
+      <div class="glass-shard shard-3"></div>
+      <div class="glass-shard shard-4"></div>
+    </div>
+
+    <div class="title-card">
+      <div class="game-logo">
+        <div class="logo-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="logo-svg">
+            <circle cx="60" cy="60" r="54" fill="none" stroke="url(#goldGrad)" stroke-width="2.5" />
+            <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(229,193,88,0.45)" stroke-width="1.5" stroke-dasharray="6 4" />
+            <polygon points="60,12 102,84 18,84" fill="rgba(224,62,82,0.18)" stroke="#e5c158" stroke-width="2" />
+            <polygon points="60,108 18,36 102,36" fill="rgba(46,134,222,0.18)" stroke="#e5c158" stroke-width="2" />
+            <circle cx="60" cy="60" r="14" fill="url(#goldGrad)" />
+            <text x="60" y="66" text-anchor="middle" font-size="18" fill="#0d0f17" font-weight="bold">⚗</text>
+            <defs>
+              <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffeaa7" />
+                <stop offset="50%" stop-color="#d4af37" />
+                <stop offset="100%" stop-color="#9e7622" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <h1 class="logo-title">Kaleido Alembic</h1>
+        <p class="logo-tagline">Stained-Glass Rose-Window Alchemy</p>
+      </div>
+
+      <nav class="menu-buttons" aria-label="Primary Menu">
+        <button id="btn-start-game" class="menu-btn menu-btn-primary">
+          <span class="btn-glyph">✦</span> Start Game
+        </button>
+        <button id="btn-level-select" class="menu-btn">
+          <span class="btn-glyph">❖</span> Level Selection
+        </button>
+        <button id="btn-instructions" class="menu-btn">
+          <span class="btn-glyph">📜</span> Instructions
+        </button>
+        <button id="btn-exit-game" class="menu-btn menu-btn-exit">
+          <span class="btn-glyph">✕</span> Exit
+        </button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Level Selection Modal -->
+  <div class="modal-backdrop hidden" id="level-select-modal" role="dialog" aria-modal="true" aria-labelledby="level-select-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-sigil">❖</div>
+      <h2 id="level-select-title">Select Opus</h2>
+      <p class="win-subtitle">Choose an alchemical rose window to transmute.</p>
+      <div class="level-grid" id="level-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-close-levels" class="btn-brass">Back to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instructions Modal -->
+  <div class="modal-backdrop hidden" id="instructions-modal" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-sigil">📜</div>
+      <h2 id="instructions-title">Alchemist's Instructions</h2>
+      <div class="instructions-body">
+        <p><strong>1. Rotate the Rings:</strong> Click the <em>left</em> side of any stained-glass ring to rotate counter-clockwise, or the <em>right</em> side to rotate clockwise (or use the Manual Ring Dials).</p>
+        <p><strong>2. Align the Tinctures:</strong> Match every radial sector from the center Alembic core out to its corresponding sigil on the outer brass bezel.</p>
+        <p><strong>3. Quartz Prisms (◇):</strong> Clear Quartz panes are neutral prisms that transmit any elemental tincture.</p>
+        <p><strong>4. Achieve Resonance:</strong> When all sectors reach 100% resonance, the transmutation is complete and new scientific lore is unlocked.</p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-close-instructions" class="btn-gold">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="game-shell">
     <!-- Top Brass & Lead-Came Header -->
     <header class="top-bar">
       <div class="brand">
@@ -39,6 +119,7 @@
       </div>
 
       <div class="hud-actions">
+        <button id="btn-main-menu" class="btn-brass" title="Return to Title Screen">Menu</button>
         <button id="btn-prev-level" class="btn-icon" title="Previous Opus" aria-label="Previous Level">◀</button>
         <button id="btn-next-level" class="btn-icon" title="Next Opus" aria-label="Next Level">▶</button>
         <button id="btn-hint" class="btn-brass" title="Reveal an alignment hint">Hint</button>
