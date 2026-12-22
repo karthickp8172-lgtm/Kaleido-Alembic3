@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaleido Alembic — Mystical Stained-Glass Alchemy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="cathedral-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Brass & Lead-Came Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-sigil" aria-hidden="true">⚗</span>
+        <div>
+          <h1>Kaleido Alembic</h1>
+          <p class="subtitle">Rose-Window Transmutation Puzzle</p>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Opus</span>
+          <span class="stat-value" id="level-indicator">1 / 6</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Rotations</span>
+          <span class="stat-value" id="moves-counter">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Resonance</span>
+          <span class="stat-value" id="resonance-counter">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-prev-level" class="btn-icon" title="Previous Opus" aria-label="Previous Level">◀</button>
+        <button id="btn-next-level" class="btn-icon" title="Next Opus" aria-label="Next Level">▶</button>
+        <button id="btn-hint" class="btn-brass" title="Reveal an alignment hint">Hint</button>
+        <button id="btn-reset" class="btn-brass" title="Reset current rose window">Reset</button>
+        <button id="btn-sound" class="btn-icon" title="Toggle Chimes" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- Single-Screen Main Stage -->
+    <main class="stage">
+      <!-- Left/Center: Rose-Window Canvas -->
+      <section class="window-frame" aria-label="Rose-Window Alembic Puzzle">
+        <div class="canvas-wrapper">
+          <canvas id="alembic-canvas" width="760" height="760"></canvas>
+          <div class="controls-hint">
+            Click a ring's <strong>left</strong> or <strong>right</strong> side to rotate • Align inner glass with outer bezel sigils
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Alchemical Grimoire & Educational Lore -->
+      <aside class="grimoire-panel">
+        <div class="grimoire-card">
+          <div class="card-header">
+            <span class="element-badge" id="level-element">Prima Materia</span>
+            <h2 id="level-title">I. The First Matter</h2>
+          </div>
+
+          <p class="lore-objective" id="level-objective">
+            Align the stained-glass rings so each colored light beam reaches its matching outer bezel sigil.
+          </p>
+
+          <div class="divider"><span>✦</span></div>
+
+          <div class="edu-box">
+            <h3>Alchemical &amp; Scientific Lore</h3>
+            <p id="level-lore">
+              Loading grimoire entry...
+            </p>
+          </div>
+
+          <div class="legend-box">
+            <h3>Tincture Key</h3>
+            <div class="tincture-list" id="tincture-list">
+              <!-- Populated dynamically per level -->
+            </div>
+          </div>
+
+          <div class="ring-controls" id="ring-controls">
+            <h3>Manual Ring Dials</h3>
+            <div class="dial-rows" id="dial-rows">
+              <!-- Populated dynamically per level -->
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Transmutation Complete Modal -->
+  <div class="modal-backdrop hidden" id="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="modal-card">
+      <div class="modal-sigil">✧</div>
+      <h2 id="win-title">Transmutation Complete</h2>
+      <p class="win-subtitle" id="win-subtitle">The Rose Window resonates in full harmony.</p>
+      <div class="win-stats">
+        <div><span>Rotations</span><strong id="win-moves">0</strong></div>
+        <div><span>Opus</span><strong id="win-opus">1 / 6</strong></div>
+      </div>
+      <p class="win-fact" id="win-fact"></p>
+      <div class="modal-actions">
+        <button id="btn-replay" class="btn-brass">Replay Opus</button>
+        <button id="btn-continue" class="btn-gold">Next Opus ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+/**
+ * Kaleido Alembic — Canvas Rose-Window Puzzle Engine
+ */
+(() => {
+  const canvas = document.getElementById('alembic-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // DOM references
+  const levelIndicator = document.getElementById('level-indicator');
+  const movesCounter = document.getElementById('moves-counter');
+  const resonanceCounter = document.getElementById('resonance-counter');
+  const levelElement = document.getElementById('level-element');
+  const levelTitle = document.getElementById('level-title');
+  const levelObjective = document.getElementById('level-objective');
+  const levelLore = document.getElementById('level-lore');
+  const tinctureList = document.getElementById('tincture-list');
+  const dialRows = document.getElementById('dial-rows');
+
+  const btnPrev = document.getElementById('btn-prev-level');
+  const btnNext = document.getElementById('btn-next-level');
+  const btnHint = document.getElementById('btn-hint');
+  const btnReset = document.getElementById('btn-reset');
+  const btnSound = document.getElementById('btn-sound');
+
+  const winModal = document.getElementById('win-modal');
+  const winSubtitle = document.getElementById('win-subtitle');
+  const winMoves = document.getElementById('win-moves');
+  const winOpus = document.getElementById('win-opus');
+  const winFact = document.getElementById('win-fact');
+  const btnReplay = document.getElementById('btn-replay');
+  const btnContinue = document.getElementById('btn-continue');
+
+  const TINCTURES = window.ALEMBIC_TINCTURES;
+  const LEVELS = window.ALEMBIC_LEVELS;
+
+  let currentLevelIdx = 0;
+  let moves = 0;
+  let soundEnabled = true;
+  let audioCtx = null;
+  let isWon = false;
+  let hintRingIdx = -1;
+  let hintTimer = 0;
+
+  // Ring state: { offset, visualAngle, targetAngle }
+  let ringStates = [];
+  let hoveredRing = -1;
+  let hoveredSide = 0; // -1 left (CCW), 1 right (CW)
+
+  // Ambient floating motes
+  const motes = Array.from({ length: 28 }, () => ({
+    angle: Math.random() * Math.PI * 2,
+    radius: 60 + Math.random() * 290,
+    speed: (Math.random() - 0.5) * 0.004,
+    size: 1 + Math.random() * 2.2,
+    alpha: 0.2 + Math.random() * 0.5
+  }));
+
+  function playChime(freq = 523.25, duration = 0.14) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {
+      // Ignore audio errors if blocked by browser policy
+    }
+  }
+
+  function loadLevel(idx) {
+    currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
+    const lvl = LEVELS[currentLevelIdx];
+    moves = 0;
+    isWon = false;
+    hintRingIdx = -1;
+    winModal.classList.add('hidden');
+
+    const stepAngle = (Math.PI * 2) / lvl.sectors;
+    ringStates = lvl.rings.map((r) => ({
+      offset: r.initialOffset,
+      visualAngle: r.initialOffset * stepAngle,
+      targetAngle: r.initialOffset * stepAngle
+    }));
+
+    // Update Grimoire UI
+    levelIndicator.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
+    movesCounter.textContent = '0';
+    levelElement.textContent = lvl.element;
+    levelTitle.textContent = lvl.title;
+    levelObjective.textContent = lvl.objective;
+    levelLore.textContent = lvl.lore;
+
+    renderTinctureKey(lvl);
+    renderDialControls(lvl);
+    updateResonance();
+  }
+
+  function renderTinctureKey(lvl) {
+    const used = new Set(lvl.target);
+    lvl.rings.forEach((r) => r.segments.forEach((s) => used.add(s)));
+
+    tinctureList.innerHTML = '';
+    used.forEach((key) => {
+      const t = TINCTURES[key];
+      if (!t) return;
+      const chip = document.createElement('div');
+      chip.className = 'tincture-chip';
+      chip.innerHTML = `
+        <span class="tincture-dot" style="background:${t.color}; color:${t.color};"></span>
+        <span>${t.symbol} ${t.name}</span>
+      `;
+      tinctureList.appendChild(chip);
+    });
+  }
+
+  function renderDialControls(lvl) {
+    dialRows.innerHTML = '';
+    lvl.rings.forEach((r, idx) => {
+      const row = document.createElement('div');
+      row.className = 'dial-row';
+      row.innerHTML = `
+        <span>${r.name}</span>
+        <div class="dial-btns">
+          <button class="dial-btn" data-ring="${idx}" data-dir="-1" title="Rotate Counter-Clockwise">⟲</button>
+          <button class="dial-btn" data-ring="${idx}" data-dir="1" title="Rotate Clockwise">⟳</button>
+        </div>
+      `;
+      dialRows.appendChild(row);
+    });
+
+    dialRows.querySelectorAll('.dial-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ringIdx = Number(btn.dataset.ring);
+        const dir = Number(btn.dataset.dir);
+        rotateRing(ringIdx, dir);
+      });
+    });
+  }
+
+  function rotateRing(ringIdx, dir) {
+    if (isWon) return;
+    const lvl = LEVELS[currentLevelIdx];
+    if (ringIdx < 0 || ringIdx >= lvl.rings.length) return;
+
+    const state = ringStates[ringIdx];
+    state.offset = (state.offset + dir + lvl.sectors) % lvl.sectors;
+    const stepAngle = (Math.PI * 2) / lvl.sectors;
+    state.targetAngle += dir * stepAngle;
+
+    moves += 1;
+    movesCounter.textContent = String(moves);
+    hintRingIdx = -1;
+
+    playChime(392 + ringIdx * 65 + (dir > 0 ? 30 : 0), 0.12);
+    const alignedCount = updateResonance();
+
+    if (alignedCount === lvl.sectors) {
+      triggerWin();
+    }
+  }
+
+  function getSectorTincture(ringIdx, sectorIdx) {
+    const lvl = LEVELS[currentLevelIdx];
+    const segs = lvl.rings[ringIdx].segments;
+    const offset = ringStates[ringIdx].offset;
+    const idx = (sectorIdx - offset + lvl.sectors) % lvl.sectors;
+    return segs[idx];
+  }
+
+  function isSectorAligned(sectorIdx) {
+    const lvl = LEVELS[currentLevelIdx];
+    const targetKey = lvl.target[sectorIdx];
+    for (let r = 0; r < lvl.rings.length; r++) {
+      const segKey = getSectorTincture(r, sectorIdx);
+      if (segKey !== targetKey && !TINCTURES[segKey].wild) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function updateResonance() {
+    const lvl = LEVELS[currentLevelIdx];
+    let aligned = 0;
+    for (let s = 0; s < lvl.sectors; s++) {
+      if (isSectorAligned(s)) aligned++;
+    }
+    const pct = Math.round((aligned / lvl.sectors) * 100);
+    resonanceCounter.textContent = `${pct}%`;
+    return aligned;
+  }
+
+  function triggerWin() {
+    isWon = true;
+    playChime(523.25, 0.25);
+    setTimeout(() => playChime(659.25, 0.25), 110);
+    setTimeout(() => playChime(783.99, 0.4), 220);
+
+    const lvl = LEVELS[currentLevelIdx];
+    winSubtitle.textContent = `${lvl.title} resonates in full harmony.`;
+    winMoves.textContent = String(moves);
+    winOpus.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
+    winFact.textContent = lvl.winFact;
+
+    setTimeout(() => {
+      winModal.classList.remove('hidden');
+    }, 450);
+  }
+
+  function getRingRadii(lvl) {
+    const coreR = 54;
+    const maxR = 310;
+    const count = lvl.rings.length;
+    const band = (maxR - coreR) / count;
+    return lvl.rings.map((_, i) => ({
+      inner: coreR + i * band,
+      outer: coreR + (i + 1) * band
+    }));
+  }
+
+  // Canvas Interaction
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX - canvas.width / 2;
+    const y = (e.clientY - rect.top) * scaleY - canvas.height / 2;
+    const dist = Math.hypot(x, y);
+
+    const lvl = LEVELS[currentLevelIdx];
+    const radii = getRingRadii(lvl);
+    hoveredRing = radii.findIndex((r) => dist >= r.inner && dist <= r.outer);
+    hoveredSide = x >= 0 ? 1 : -1;
+    canvas.style.cursor = hoveredRing >= 0 ? 'pointer' : 'default';
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    hoveredRing = -1;
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (isWon) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX - canvas.width / 2;
+    const y = (e.clientY - rect.top) * scaleY - canvas.height / 2;
+    const dist = Math.hypot(x, y);
+
+    const lvl = LEVELS[currentLevelIdx];
+    const radii = getRingRadii(lvl);
+    const ringIdx = radii.findIndex((r) => dist >= r.inner && dist <= r.outer);
+    if (ringIdx >= 0) {
+      const dir = x >= 0 ? 1 : -1;
+      rotateRing(ringIdx, dir);
+    }
+  });
+
+  // Button handlers
+  btnPrev.addEventListener('click', () => loadLevel(currentLevelIdx - 1));
+  btnNext.addEventListener('click', () => loadLevel(currentLevelIdx + 1));
+  btnReset.addEventListener('click', () => loadLevel(currentLevelIdx));
+  btnReplay.addEventListener('click', () => loadLevel(currentLevelIdx));
+  btnContinue.addEventListener('click', () => loadLevel(currentLevelIdx + 1));
+
+  btnSound.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+  });
+
+  btnHint.addEventListener('click', () => {
+    if (isWon) return;
+    const lvl = LEVELS[currentLevelIdx];
+    // Find first ring whose offset != 0
+    const misaligned = ringStates.findIndex((s) => s.offset !== 0);
+    if (misaligned >= 0) {
+      hintRingIdx = misaligned;
+      hintTimer = 120;
+      playChime(660, 0.15);
+    }
+  });
+
+  // Render Loop
+  function draw() {
+    const W = canvas.width;
+    const H = canvas.height;
+    const cx = W / 2;
+    const cy = H / 2;
+    const lvl = LEVELS[currentLevelIdx];
+    const radii = getRingRadii(lvl);
+    const stepAngle = (Math.PI * 2) / lvl.sectors;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Smoothly interpolate ring angles
+    ringStates.forEach((s) => {
+      s.visualAngle += (s.targetAngle - s.visualAngle) * 0.22;
+    });
+    if (hintTimer > 0) hintTimer--;
+    else hintRingIdx = -1;
+
+    // 1. Outer Stone & Brass Bezel
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    const bezelGrad = ctx.createRadialGradient(0, 0, 300, 0, 0, 365);
+    bezelGrad.addColorStop(0, '#1a1d2b');
+    bezelGrad.addColorStop(0.85, '#0f111a');
+    bezelGrad.addColorStop(1, '#2a2214');
+    ctx.beginPath();
+    ctx.arc(0, 0, 362, 0, Math.PI * 2);
+    ctx.fillStyle = bezelGrad;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#b89242';
+    ctx.stroke();
+
+    // 2. Draw Target Sigil Nodes on Outer Bezel
+    for (let s = 0; s < lvl.sectors; s++) {
+      const midAngle = s * stepAngle - Math.PI / 2 + stepAngle / 2;
+      const nx = Math.cos(midAngle) * 336;
+      const ny = Math.sin(midAngle) * 336;
+      const t = TINCTURES[lvl.target[s]];
+      const aligned = isSectorAligned(s);
+
+      // Resonance beam if aligned
+      if (aligned) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 336, midAngle - stepAngle * 0.35, midAngle + stepAngle * 0.35);
+        ctx.closePath();
+        ctx.fillStyle = t.glow.replace('0.75', '0.16');
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Node medallion
+      ctx.beginPath();
+      ctx.arc(nx, ny, 19, 0, Math.PI * 2);
+      ctx.fillStyle = aligned ? t.color : '#141724';
+      ctx.fill();
+      ctx.lineWidth = aligned ? 3 : 1.5;
+      ctx.strokeStyle = aligned ? '#ffeaa7' : t.color;
+      ctx.stroke();
+
+      if (aligned) {
+        ctx.shadowColor = t.color;
+        ctx.shadowBlur = 14;
+      }
+      ctx.fillStyle = aligned ? '#0d0f17' : t.color;
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t.symbol, nx, ny + 1);
+      ctx.shadowBlur = 0;
+    }
+
+    // 3. Draw Concentric Stained-Glass Rings
+    lvl.rings.forEach((ring, rIdx) => {
+      const { inner, outer } = radii[rIdx];
+      const vAngle = ringStates[rIdx].visualAngle;
+      const isHovered = hoveredRing === rIdx;
+      const isHinted = hintRingIdx === rIdx;
+
+      for (let s = 0; s < lvl.sectors; s++) {
+        const a0 = s * stepAngle + vAngle - Math.PI / 2;
+        const a1 = a0 + stepAngle;
+        const tKey = ring.segments[s];
+        const t = TINCTURES[tKey];
+
+        ctx.beginPath();
+        ctx.arc(0, 0, outer, a0, a1);
+        ctx.arc(0, 0, inner, a1, a0, true);
+        ctx.closePath();
+
+        // Stained glass radial gradient
+        const g = ctx.createRadialGradient(0, 0, inner, 0, 0, outer);
+        g.addColorStop(0, t.color + 'cc');
+        g.addColorStop(0.55, t.color + '99');
+        g.addColorStop(1, t.color + 'dd');
+        ctx.fillStyle = g;
+        ctx.fill();
+
+        // Lead-came outline
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#0d0f17';
+        ctx.stroke();
+
+        // Subtle inner brass filigree
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = isHinted
+          ? '#ffeaa7'
+          : isHovered
+          ? 'rgba(229, 193, 88, 0.55)'
+          : 'rgba(229, 193, 88, 0.18)';
+        ctx.stroke();
+
+        // Symbol inside glass pane
+        const mid = (a0 + a1) / 2;
+        const mr = (inner + outer) / 2;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.font = '14px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.symbol, Math.cos(mid) * mr, Math.sin(mid) * mr);
+      }
+    });
+
+    // 4. Center Alembic Core
+    const coreGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 54);
+    coreGrad.addColorStop(0, '#fff3c4');
+    coreGrad.addColorStop(0.45, '#d4af37');
+    coreGrad.addColorStop(1, '#1a1d2b');
+    ctx.beginPath();
+    ctx.arc(0, 0, 54, 0, Math.PI * 2);
+    ctx.fillStyle = coreGrad;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0d0f17';
+    ctx.stroke();
+
+    ctx.fillStyle = '#0d0f17';
+    ctx.font = 'bold 26px Cinzel, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⚗', 0, 2);
+
+    // 5. Ambient Mystical Motes
+    motes.forEach((m) => {
+      m.angle += m.speed;
+      const mx = Math.cos(m.angle) * m.radius;
+      const my = Math.sin(m.angle) * m.radius;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(229, 193, 88, ${m.alpha})`;
+      ctx.fill();
+    });
+
+    ctx.restore();
+    requestAnimationFrame(draw);
+  }
+
+  // Initialize
+  loadLevel(0);
+  requestAnimationFrame(draw);
+})();
