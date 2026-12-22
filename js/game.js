@@ -399,25 +399,19 @@
         ctx.restore();
       }
 
-      // Node medallion
-      ctx.beginPath();
-      ctx.arc(nx, ny, 19, 0, Math.PI * 2);
-      ctx.fillStyle = aligned ? t.color : '#141724';
-      ctx.fill();
-      ctx.lineWidth = aligned ? 3 : 1.5;
-      ctx.strokeStyle = aligned ? '#ffeaa7' : t.color;
-      ctx.stroke();
-
-      if (aligned) {
-        ctx.shadowColor = t.color;
-        ctx.shadowBlur = 14;
+      // Charged Node medallion
+      if (window.ALEMBIC_OBJECTS) {
+        window.ALEMBIC_OBJECTS.drawChargedNode(ctx, nx, ny, t, aligned);
       }
-      ctx.fillStyle = aligned ? '#0d0f17' : t.color;
-      ctx.font = 'bold 16px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(t.symbol, nx, ny + 1);
-      ctx.shadowBlur = 0;
+    }
+
+    // 2b. Symmetry-Axis Indicators across the rose window
+    if (window.ALEMBIC_OBJECTS) {
+      const axisCount = lvl.sectors / 2;
+      for (let a = 0; a < axisCount; a++) {
+        const axisAngle = a * stepAngle - Math.PI / 2 + stepAngle / 2;
+        window.ALEMBIC_OBJECTS.drawSymmetryAxis(ctx, axisAngle, 314, isWon);
+      }
     }
 
     // 3. Draw Concentric Stained-Glass Rings
@@ -470,32 +464,48 @@
           : 'rgba(229, 193, 88, 0.18)';
         ctx.stroke();
 
-        // Symbol inside glass pane
+        // Symmetry Shard & Symbol inside glass pane
         const mid = (a0 + a1) / 2;
         const mr = (inner + outer) / 2;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.font = '14px Inter, sans-serif';
+        const sx = Math.cos(mid) * mr;
+        const sy = Math.sin(mid) * mr;
+        if (window.ALEMBIC_OBJECTS) {
+          window.ALEMBIC_OBJECTS.drawSymmetryShard(ctx, sx, sy, mid + Math.PI / 2, t.color, 12);
+        }
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.font = '13px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(t.symbol, Math.cos(mid) * mr, Math.sin(mid) * mr);
+        ctx.fillText(t.symbol, sx, sy);
       }
     });
 
-    // 4. Glowing Alembic Network Conduits for aligned sectors
+    // 4. Connecting Rails & Glowing Alembic Network Conduits
+    let alignedTotal = 0;
     for (let s = 0; s < lvl.sectors; s++) {
-      if (!isSectorAligned(s)) continue;
+      const aligned = isSectorAligned(s);
+      if (aligned) alignedTotal++;
       const midAngle = s * stepAngle - Math.PI / 2 + stepAngle / 2;
       const t = TINCTURES[lvl.target[s]];
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(midAngle) * 54, Math.sin(midAngle) * 54);
-      ctx.lineTo(Math.cos(midAngle) * 316, Math.sin(midAngle) * 316);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = t.color;
-      ctx.shadowColor = t.color;
-      ctx.shadowBlur = 12;
-      ctx.stroke();
-      ctx.restore();
+      if (window.ALEMBIC_OBJECTS) {
+        window.ALEMBIC_OBJECTS.drawConnectingRail(ctx, midAngle, 54, 316, t.color, aligned);
+      }
+    }
+
+    // 4b. Elixir Containers & Alchemical Flasks at cardinal points
+    if (window.ALEMBIC_OBJECTS) {
+      const resonanceRatio = alignedTotal / lvl.sectors;
+      const cardinalAngles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
+      cardinalAngles.forEach((ang, idx) => {
+        const ex = Math.cos(ang + Math.PI / 4) * 356;
+        const ey = Math.sin(ang + Math.PI / 4) * 356;
+        const tKey = lvl.target[idx % lvl.target.length];
+        window.ALEMBIC_OBJECTS.drawElixirContainer(ctx, ex, ey, resonanceRatio, TINCTURES[tKey].color);
+
+        const fx = Math.cos(ang) * 72;
+        const fy = Math.sin(ang) * 72;
+        window.ALEMBIC_OBJECTS.drawFlask(ctx, fx, fy, TINCTURES[tKey].color, resonanceRatio > 0.5);
+      });
     }
 
     // 5. Center Alembic Core
