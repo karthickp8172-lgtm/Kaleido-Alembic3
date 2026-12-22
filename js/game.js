@@ -9,6 +9,9 @@
   const levelIndicator = document.getElementById('level-indicator');
   const movesCounter = document.getElementById('moves-counter');
   const resonanceCounter = document.getElementById('resonance-counter');
+  const tempCounter = document.getElementById('temp-counter');
+  const failModal = document.getElementById('fail-modal');
+  const btnRetryOverheat = document.getElementById('btn-retry-overheat');
   const levelElement = document.getElementById('level-element');
   const levelTitle = document.getElementById('level-title');
   const levelObjective = document.getElementById('level-objective');
@@ -54,6 +57,8 @@
   let soundEnabled = true;
   let audioCtx = null;
   let isWon = false;
+  let isFailed = false;
+  let flaskTemps = [0, 0, 0, 0];
   let hintRingIdx = -1;
   let hintTimer = 0;
 
@@ -97,8 +102,11 @@
     const lvl = LEVELS[currentLevelIdx];
     moves = 0;
     isWon = false;
+    isFailed = false;
+    flaskTemps = [0, 0, 0, 0];
     hintRingIdx = -1;
     winModal.classList.add('hidden');
+    if (failModal) failModal.classList.add('hidden');
 
     const stepAngle = (Math.PI * 2) / lvl.sectors;
     ringStates = lvl.rings.map((r) => ({
@@ -327,6 +335,9 @@
   btnReset.addEventListener('click', () => loadLevel(currentLevelIdx));
   btnReplay.addEventListener('click', () => loadLevel(currentLevelIdx));
   btnContinue.addEventListener('click', () => loadLevel(currentLevelIdx + 1));
+  if (btnRetryOverheat) {
+    btnRetryOverheat.addEventListener('click', () => loadLevel(currentLevelIdx));
+  }
 
   btnSound.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
@@ -557,11 +568,23 @@
       for (let q = 0; q < quadrantCount; q++) {
         const ang = (q * Math.PI) / 2;
         let qAligned = 0;
+        let qConflict = false;
         for (let k = 0; k < sectorsPerQuad; k++) {
           const sIdx = (q * sectorsPerQuad + k) % lvl.sectors;
           if (isSectorAligned(sIdx)) qAligned++;
+          if (hasChargeConflict(sIdx)) qConflict = true;
         }
         const qRatio = qAligned / sectorsPerQuad;
+
+        // Update flask temperature when active in-game
+        if (!isWon && !isFailed && !gameShell.classList.contains('hidden')) {
+          if (qConflict) {
+            flaskTemps[q] = Math.min(100, flaskTemps[q] + 0.14);
+          } else {
+            flaskTemps[q] = Math.max(0, flaskTemps[q] - 0.18);
+          }
+        }
+
         const ex = Math.cos(ang + Math.PI / 4) * 356;
         const ey = Math.sin(ang + Math.PI / 4) * 356;
         const tKey = lvl.target[(q * sectorsPerQuad) % lvl.target.length];
@@ -571,6 +594,18 @@
         const fy = Math.sin(ang) * 72;
         const pureIsolated = qRatio >= 1;
         window.ALEMBIC_OBJECTS.drawFlask(ctx, fx, fy, TINCTURES[tKey].color, pureIsolated, performance.now());
+      }
+
+      // Update HUD temperature meter & check overheat failure
+      const maxTemp = Math.round(Math.max(...flaskTemps));
+      if (tempCounter) {
+        tempCounter.textContent = `${maxTemp}°`;
+        tempCounter.style.color = maxTemp >= 75 ? '#ff4757' : maxTemp >= 45 ? '#f39c12' : 'var(--text-main)';
+      }
+      if (maxTemp >= 100 && !isFailed && !isWon) {
+        isFailed = true;
+        playChime(196, 0.35);
+        if (failModal) failModal.classList.remove('hidden');
       }
     }
 

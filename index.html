@@ -116,6 +116,10 @@
           <span class="stat-label">Resonance</span>
           <span class="stat-value" id="resonance-counter">0%</span>
         </div>
+        <div class="stat-pill">
+          <span class="stat-label">Flask Temp</span>
+          <span class="stat-value" id="temp-counter">0°</span>
+        </div>
       </div>
 
       <div class="hud-actions">
@@ -193,6 +197,18 @@
       <div class="modal-actions">
         <button id="btn-replay" class="btn-brass">Replay Opus</button>
         <button id="btn-continue" class="btn-gold">Next Opus ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overheat Failure Modal -->
+  <div class="modal-backdrop hidden" id="fail-modal" role="dialog" aria-modal="true" aria-labelledby="fail-title">
+    <div class="modal-card">
+      <div class="modal-sigil" style="color: #ff4757;">🔥</div>
+      <h2 id="fail-title" style="color: #ff4757;">Flask Overheated!</h2>
+      <p class="win-subtitle">Incorrect or conflicting energy surged into an alchemical flask, shattering the transmutation.</p>
+      <div class="modal-actions">
+        <button id="btn-retry-overheat" class="btn-gold">Cool &amp; Retry Opus</button>
       </div>
     </div>
   </div>
