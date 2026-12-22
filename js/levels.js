@@ -14,23 +14,23 @@ window.ALEMBIC_TINCTURES = {
 window.ALEMBIC_LEVELS = [
   {
     id: 1,
-    element: 'Prima Materia',
+    element: 'Prima Materia (Guided)',
     title: 'I. The Four Elements',
-    sectors: 6,
-    objective: 'Rotate the two stained-glass rings so each elemental beam aligns with its matching outer bezel sigil.',
-    lore: 'Ancient Greek and Islamic alchemists proposed that all matter arises from four classical elements: Fire (Ignis), Water (Aqua), Earth (Terra), and Air (Aer).',
+    sectors: 4,
+    objective: 'Step 1: Click or drag the Inner Core Ring to align its shards with the 4 outer Charged Nodes. Step 2: Rotate the Outer Nave Ring to complete the rails and isolate pure elixirs. (Press H for a hint!)',
+    lore: 'Welcome, Apprentice! Ancient alchemists proposed four classical elements: Fire (Ignis), Water (Aqua), Earth (Terra), and Air (Aer). Aligning each stained-glass shard channels pure energy without overheating the flasks.',
     winFact: 'Did you know? Aristotle\'s four-element theory shaped chemistry for nearly 2,000 years until Robert Boyle\'s "The Sceptical Chymist" (1661) defined true chemical elements.',
-    target: ['ruby', 'sapphire', 'emerald', 'amber', 'ruby', 'sapphire'],
+    target: ['ruby', 'sapphire', 'emerald', 'amber'],
     rings: [
       {
         name: 'Inner Core Ring',
-        segments: ['ruby', 'sapphire', 'emerald', 'amber', 'ruby', 'sapphire'],
-        initialOffset: 2
+        segments: ['ruby', 'sapphire', 'emerald', 'amber'],
+        initialOffset: 1
       },
       {
         name: 'Outer Nave Ring',
-        segments: ['ruby', 'sapphire', 'emerald', 'amber', 'ruby', 'sapphire'],
-        initialOffset: 4
+        segments: ['ruby', 'sapphire', 'emerald', 'amber'],
+        initialOffset: 3
       }
     ]
   },
