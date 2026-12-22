@@ -481,6 +481,7 @@
     });
 
     // 4. Connecting Rails & Glowing Alembic Network Conduits
+    const pulsePhase = (performance.now() * 0.0025) % 1;
     let alignedTotal = 0;
     for (let s = 0; s < lvl.sectors; s++) {
       const aligned = isSectorAligned(s);
@@ -490,22 +491,43 @@
       if (window.ALEMBIC_OBJECTS) {
         window.ALEMBIC_OBJECTS.drawConnectingRail(ctx, midAngle, 54, 316, t.color, aligned);
       }
+      // Animated energy pulse traveling outward along charged rails
+      if (aligned) {
+        const pr = 54 + pulsePhase * (316 - 54);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(Math.cos(midAngle) * pr, Math.sin(midAngle) * pr, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = t.color;
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
-    // 4b. Elixir Containers & Alchemical Flasks at cardinal points
+    // 4b. Elixir Containers (per-quadrant energy) & Alchemical Flasks
     if (window.ALEMBIC_OBJECTS) {
       const resonanceRatio = alignedTotal / lvl.sectors;
-      const cardinalAngles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
-      cardinalAngles.forEach((ang, idx) => {
+      const quadrantCount = 4;
+      const sectorsPerQuad = Math.max(1, Math.floor(lvl.sectors / quadrantCount));
+
+      for (let q = 0; q < quadrantCount; q++) {
+        const ang = (q * Math.PI) / 2;
+        let qAligned = 0;
+        for (let k = 0; k < sectorsPerQuad; k++) {
+          const sIdx = (q * sectorsPerQuad + k) % lvl.sectors;
+          if (isSectorAligned(sIdx)) qAligned++;
+        }
+        const qRatio = qAligned / sectorsPerQuad;
         const ex = Math.cos(ang + Math.PI / 4) * 356;
         const ey = Math.sin(ang + Math.PI / 4) * 356;
-        const tKey = lvl.target[idx % lvl.target.length];
-        window.ALEMBIC_OBJECTS.drawElixirContainer(ctx, ex, ey, resonanceRatio, TINCTURES[tKey].color);
+        const tKey = lvl.target[(q * sectorsPerQuad) % lvl.target.length];
+        window.ALEMBIC_OBJECTS.drawElixirContainer(ctx, ex, ey, qRatio, TINCTURES[tKey].color);
 
         const fx = Math.cos(ang) * 72;
         const fy = Math.sin(ang) * 72;
         window.ALEMBIC_OBJECTS.drawFlask(ctx, fx, fy, TINCTURES[tKey].color, resonanceRatio > 0.5);
-      });
+      }
     }
 
     // 5. Center Alembic Core
