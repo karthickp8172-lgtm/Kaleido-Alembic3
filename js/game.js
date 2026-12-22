@@ -243,13 +243,32 @@
     }));
   }
 
+  // Responsive High-DPI Canvas Sizing
+  const LOGICAL_SIZE = 760;
+  function resizeCanvas() {
+    const wrapper = canvas.parentElement;
+    if (!wrapper) return;
+    const availW = wrapper.clientWidth;
+    const availH = Math.max(240, wrapper.clientHeight - 32);
+    const cssSize = Math.min(availW, availH, 760);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.style.width = `${cssSize}px`;
+    canvas.style.height = `${cssSize}px`;
+    canvas.width = Math.round(cssSize * dpr);
+    canvas.height = Math.round(cssSize * dpr);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+    new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+  }
+
   // Canvas Interaction
   canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    const x = (e.clientX - rect.left) * scaleX - canvas.width / 2;
-    const y = (e.clientY - rect.top) * scaleY - canvas.height / 2;
+    const scaleX = LOGICAL_SIZE / rect.width;
+    const scaleY = LOGICAL_SIZE / rect.height;
+    const x = (e.clientX - rect.left) * scaleX - LOGICAL_SIZE / 2;
+    const y = (e.clientY - rect.top) * scaleY - LOGICAL_SIZE / 2;
     const dist = Math.hypot(x, y);
 
     const lvl = LEVELS[currentLevelIdx];
@@ -266,10 +285,10 @@
   canvas.addEventListener('click', (e) => {
     if (isWon) return;
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    const x = (e.clientX - rect.left) * scaleX - canvas.width / 2;
-    const y = (e.clientY - rect.top) * scaleY - canvas.height / 2;
+    const scaleX = LOGICAL_SIZE / rect.width;
+    const scaleY = LOGICAL_SIZE / rect.height;
+    const x = (e.clientX - rect.left) * scaleX - LOGICAL_SIZE / 2;
+    const y = (e.clientY - rect.top) * scaleY - LOGICAL_SIZE / 2;
     const dist = Math.hypot(x, y);
 
     const lvl = LEVELS[currentLevelIdx];
@@ -307,14 +326,16 @@
 
   // Render Loop
   function draw() {
-    const W = canvas.width;
-    const H = canvas.height;
+    const W = LOGICAL_SIZE;
+    const H = LOGICAL_SIZE;
     const cx = W / 2;
     const cy = H / 2;
     const lvl = LEVELS[currentLevelIdx];
     const radii = getRingRadii(lvl);
     const stepAngle = (Math.PI * 2) / lvl.sectors;
 
+    const scale = canvas.width / LOGICAL_SIZE;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
     // Smoothly interpolate ring angles
@@ -339,6 +360,24 @@
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#b89242';
     ctx.stroke();
+
+    // Decorative outer tracery ring & tick marks
+    ctx.beginPath();
+    ctx.arc(0, 0, 353, 0, Math.PI * 2);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(229, 193, 88, 0.32)';
+    ctx.stroke();
+
+    for (let t = 0; t < 48; t++) {
+      const ta = (t / 48) * Math.PI * 2;
+      const rIn = t % 2 === 0 ? 353 : 356;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ta) * rIn, Math.sin(ta) * rIn);
+      ctx.lineTo(Math.cos(ta) * 361, Math.sin(ta) * 361);
+      ctx.lineWidth = t % 2 === 0 ? 1.5 : 0.8;
+      ctx.strokeStyle = 'rgba(229, 193, 88, 0.45)';
+      ctx.stroke();
+    }
 
     // 2. Draw Target Sigil Nodes on Outer Bezel
     for (let s = 0; s < lvl.sectors; s++) {
@@ -407,6 +446,16 @@
         ctx.fillStyle = g;
         ctx.fill();
 
+        // Faceted cathedral glass specular highlight
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, outer - 4, a0 + 0.04, a1 - 0.04);
+        ctx.arc(0, 0, (inner + outer) / 2, a1 - 0.04, a0 + 0.04, true);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fill();
+        ctx.restore();
+
         // Lead-came outline
         ctx.lineWidth = 4;
         ctx.strokeStyle = '#0d0f17';
@@ -432,7 +481,24 @@
       }
     });
 
-    // 4. Center Alembic Core
+    // 4. Glowing Alembic Network Conduits for aligned sectors
+    for (let s = 0; s < lvl.sectors; s++) {
+      if (!isSectorAligned(s)) continue;
+      const midAngle = s * stepAngle - Math.PI / 2 + stepAngle / 2;
+      const t = TINCTURES[lvl.target[s]];
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(midAngle) * 54, Math.sin(midAngle) * 54);
+      ctx.lineTo(Math.cos(midAngle) * 316, Math.sin(midAngle) * 316);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = t.color;
+      ctx.shadowColor = t.color;
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Center Alembic Core
     const coreGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 54);
     coreGrad.addColorStop(0, '#fff3c4');
     coreGrad.addColorStop(0.45, '#d4af37');
@@ -472,6 +538,7 @@
     levelSelectModal.classList.add('hidden');
     instructionsModal.classList.add('hidden');
     gameShell.classList.remove('hidden');
+    resizeCanvas();
     loadLevel(levelIdx);
   }
 
