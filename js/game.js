@@ -12,6 +12,9 @@
   const tempCounter = document.getElementById('temp-counter');
   const failModal = document.getElementById('fail-modal');
   const btnRetryOverheat = document.getElementById('btn-retry-overheat');
+  const pauseModal = document.getElementById('pause-modal');
+  const btnResume = document.getElementById('btn-resume');
+  const btnPauseMenu = document.getElementById('btn-pause-menu');
   const levelElement = document.getElementById('level-element');
   const levelTitle = document.getElementById('level-title');
   const levelObjective = document.getElementById('level-objective');
@@ -58,6 +61,11 @@
   let audioCtx = null;
   let isWon = false;
   let isFailed = false;
+  let isPaused = false;
+  let selectedRingIdx = 0;
+  let draggingRing = -1;
+  let dragStartAngle = 0;
+  let dragAccumAngle = 0;
   let flaskTemps = [0, 0, 0, 0];
   let hintRingIdx = -1;
   let hintTimer = 0;
@@ -291,7 +299,101 @@
     new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
   }
 
-  // Canvas Interaction
+  // Mouse Drag-to-Rotate & Click-to-Rotate
+  function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = LOGICAL_SIZE / rect.width;
+    const scaleY = LOGICAL_SIZE / rect.height;
+    const x = (e.clientX - rect.left) * scaleX - LOGICAL_SIZE / 2;
+    const y = (e.clientY - rect.top) * scaleY - LOGICAL_SIZE / 2;
+    return { x, y, dist: Math.hypot(x, y), angle: Math.atan2(y, x) };
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (isWon || isFailed || isPaused) return;
+    const { dist, angle } = getCanvasCoords(e);
+    const lvl = LEVELS[currentLevelIdx];
+    const radii = getRingRadii(lvl);
+    const ringIdx = radii.findIndex((r) => dist >= r.inner && dist <= r.outer);
+    if (ringIdx >= 0) {
+      draggingRing = ringIdx;
+      selectedRingIdx = ringIdx;
+      dragStartAngle = angle;
+      dragAccumAngle = 0;
+    }
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (draggingRing < 0 || isWon || isFailed || isPaused) return;
+    const { angle } = getCanvasCoords(e);
+    let delta = angle - dragStartAngle;
+    if (delta > Math.PI) delta -= Math.PI * 2;
+    if (delta < -Math.PI) delta += Math.PI * 2;
+    dragStartAngle = angle;
+    dragAccumAngle += delta;
+
+    const lvl = LEVELS[currentLevelIdx];
+    const stepAngle = (Math.PI * 2) / lvl.sectors;
+    if (Math.abs(dragAccumAngle) >= stepAngle * 0.55) {
+      const dir = dragAccumAngle > 0 ? 1 : -1;
+      rotateRing(draggingRing, dir);
+      dragAccumAngle -= dir * stepAngle;
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    draggingRing = -1;
+  });
+
+  // Pause & Keyboard Shortcuts
+  function togglePause() {
+    if (isWon || isFailed || gameShell.classList.contains('hidden')) return;
+    isPaused = !isPaused;
+    if (pauseModal) pauseModal.classList.toggle('hidden', !isPaused);
+  }
+
+  if (btnResume) btnResume.addEventListener('click', togglePause);
+  if (btnPauseMenu) {
+    btnPauseMenu.addEventListener('click', () => {
+      isPaused = false;
+      if (pauseModal) pauseModal.classList.add('hidden');
+      showTitleScreen();
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (gameShell.classList.contains('hidden')) return;
+    const lvl = LEVELS[currentLevelIdx];
+
+    if (e.key === 'p' || e.key === 'P' || e.key === ' ') {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (isPaused) togglePause();
+      else showTitleScreen();
+      return;
+    }
+    if (isPaused || isWon || isFailed) return;
+
+    if (e.key === 'r' || e.key === 'R') {
+      loadLevel(currentLevelIdx);
+    } else if (e.key === 'h' || e.key === 'H') {
+      btnHint.click();
+    } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      rotateRing(selectedRingIdx, -1);
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      rotateRing(selectedRingIdx, 1);
+    } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+      selectedRingIdx = Math.max(0, selectedRingIdx - 1);
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+      selectedRingIdx = Math.min(lvl.rings.length - 1, selectedRingIdx + 1);
+    } else if (['1', '2', '3', '4'].includes(e.key)) {
+      const idx = Number(e.key) - 1;
+      if (idx < lvl.rings.length) selectedRingIdx = idx;
+    }
+  });
   canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
     const scaleX = LOGICAL_SIZE / rect.width;
