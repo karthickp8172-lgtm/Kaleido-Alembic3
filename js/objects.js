@@ -158,11 +158,16 @@ window.ALEMBIC_OBJECTS = {
   },
 
   /**
-   * 6. Alchemical Flasks: rounded-bottom flasks with neck & glowing tincture
+   * 6. Alchemical Flasks: rounded-bottom flasks with neck, glowing aura & bubbles
    */
-  drawFlask(ctx, x, y, color, isActive) {
+  drawFlask(ctx, x, y, color, isActive, timeMs = 0) {
     ctx.save();
     ctx.translate(x, y);
+
+    if (isActive) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 14 + Math.sin(timeMs * 0.006) * 4;
+    }
 
     // Flask bulb
     ctx.beginPath();
@@ -183,6 +188,20 @@ window.ALEMBIC_OBJECTS = {
     // Rim
     ctx.fillStyle = '#d4af37';
     ctx.fillRect(-4.5, -11, 9, 2.5);
+
+    // Rising pure elixir bubbles when active
+    if (isActive) {
+      ctx.shadowBlur = 0;
+      for (let b = 0; b < 3; b++) {
+        const phase = ((timeMs * 0.002 + b * 0.33) % 1);
+        const by = 6 - phase * 20;
+        const bx = Math.sin(phase * Math.PI * 2 + b) * 2.5;
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${1 - phase})`;
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 };

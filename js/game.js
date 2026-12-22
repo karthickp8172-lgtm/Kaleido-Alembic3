@@ -569,7 +569,8 @@
 
         const fx = Math.cos(ang) * 72;
         const fy = Math.sin(ang) * 72;
-        window.ALEMBIC_OBJECTS.drawFlask(ctx, fx, fy, TINCTURES[tKey].color, resonanceRatio > 0.5);
+        const pureIsolated = qRatio >= 1;
+        window.ALEMBIC_OBJECTS.drawFlask(ctx, fx, fy, TINCTURES[tKey].color, pureIsolated, performance.now());
       }
     }
 
