@@ -405,13 +405,16 @@
       }
     }
 
-    // 2b. Symmetry-Axis Indicators across the rose window
+    // 2b. Horizontal (0°), Vertical (90°), and Diagonal (45°, 135°) Symmetry Axes
     if (window.ALEMBIC_OBJECTS) {
-      const axisCount = lvl.sectors / 2;
-      for (let a = 0; a < axisCount; a++) {
-        const axisAngle = a * stepAngle - Math.PI / 2 + stepAngle / 2;
-        window.ALEMBIC_OBJECTS.drawSymmetryAxis(ctx, axisAngle, 314, isWon);
-      }
+      const symmetryAngles = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4];
+      symmetryAngles.forEach((axisAngle, idx) => {
+        const half = Math.floor(lvl.sectors / 2);
+        const sA = idx % lvl.sectors;
+        const sB = (sA + half) % lvl.sectors;
+        const axisHarmonized = isSectorAligned(sA) && isSectorAligned(sB);
+        window.ALEMBIC_OBJECTS.drawSymmetryAxis(ctx, axisAngle, 314, axisHarmonized || isWon);
+      });
     }
 
     // 3. Draw Concentric Stained-Glass Rings
