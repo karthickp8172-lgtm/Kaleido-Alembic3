@@ -76,6 +76,7 @@
   let lastFrameTime = performance.now();
   let selectedRingIdx = 0;
   let draggingRing = -1;
+  let didDrag = false;
   let dragStartAngle = 0;
   let dragAccumAngle = 0;
   let flaskTemps = [0, 0, 0, 0];
@@ -429,6 +430,7 @@
     const ringIdx = radii.findIndex((r) => dist >= r.inner && dist <= r.outer);
     if (ringIdx >= 0) {
       draggingRing = ringIdx;
+      didDrag = false;
       selectedRingIdx = ringIdx;
       dragStartAngle = angle;
       dragAccumAngle = 0;
@@ -448,6 +450,7 @@
     const stepAngle = (Math.PI * 2) / lvl.sectors;
     if (Math.abs(dragAccumAngle) >= stepAngle * 0.55) {
       const dir = dragAccumAngle > 0 ? 1 : -1;
+      didDrag = true;
       rotateRing(draggingRing, dir);
       dragAccumAngle -= dir * stepAngle;
     }
@@ -526,13 +529,12 @@
   });
 
   canvas.addEventListener('click', (e) => {
-    if (isWon) return;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = LOGICAL_SIZE / rect.width;
-    const scaleY = LOGICAL_SIZE / rect.height;
-    const x = (e.clientX - rect.left) * scaleX - LOGICAL_SIZE / 2;
-    const y = (e.clientY - rect.top) * scaleY - LOGICAL_SIZE / 2;
-    const dist = Math.hypot(x, y);
+    if (isWon || isFailed || isPaused) return;
+    if (didDrag) {
+      didDrag = false;
+      return;
+    }
+    const { x, dist } = getCanvasCoords(e);
 
     const lvl = LEVELS[currentLevelIdx];
     const radii = getRingRadii(lvl);
