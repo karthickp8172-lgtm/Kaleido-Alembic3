@@ -15,7 +15,10 @@
   const tempCounter = document.getElementById('temp-counter');
   const timerCounter = document.getElementById('timer-counter');
   const failModal = document.getElementById('fail-modal');
+  const failTitle = document.getElementById('fail-title');
+  const failSubtitle = document.getElementById('fail-subtitle');
   const btnRetryOverheat = document.getElementById('btn-retry-overheat');
+  const btnFailMenu = document.getElementById('btn-fail-menu');
   const pauseModal = document.getElementById('pause-modal');
   const btnResume = document.getElementById('btn-resume');
   const btnPauseMenu = document.getElementById('btn-pause-menu');
@@ -504,6 +507,13 @@
   if (btnRetryOverheat) {
     btnRetryOverheat.addEventListener('click', () => loadLevel(currentLevelIdx));
   }
+  if (btnFailMenu) {
+    btnFailMenu.addEventListener('click', () => {
+      isFailed = false;
+      if (failModal) failModal.classList.add('hidden');
+      showTitleScreen();
+    });
+  }
 
   btnSound.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
@@ -546,6 +556,8 @@
       if (timeRemaining <= 0) {
         isFailed = true;
         playChime(196, 0.35);
+        if (failTitle) failTitle.textContent = 'Time Expired!';
+        if (failSubtitle) failSubtitle.textContent = 'The shifting symmetry axes destabilized before both pure elixirs could be isolated.';
         if (failModal) failModal.classList.remove('hidden');
       }
     }
@@ -791,6 +803,8 @@
       if (maxTemp >= 100 && !isFailed && !isWon) {
         isFailed = true;
         playChime(196, 0.35);
+        if (failTitle) failTitle.textContent = 'Flask Overheated!';
+        if (failSubtitle) failSubtitle.textContent = 'Incorrect or conflicting energy surged into an alchemical flask, shattering the transmutation.';
         if (failModal) failModal.classList.remove('hidden');
       }
     }
