@@ -111,6 +111,20 @@ window.ALEMBIC_OBJECTS = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tincture.symbol, x, y + 1);
+
+    // Charge polarity badge (+ or -)
+    const polarity = tincture.wild ? '◇' : (['ruby', 'amber', 'amethyst'].includes(tincture.key) ? '+' : '−');
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(x + 14, y - 14, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#0d0f17';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#d4af37';
+    ctx.stroke();
+    ctx.fillStyle = '#ffeaa7';
+    ctx.font = 'bold 10px Inter, sans-serif';
+    ctx.fillText(polarity, x + 14, y - 13.5);
     ctx.restore();
   },
 

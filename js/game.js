@@ -192,6 +192,27 @@
     return segs[idx];
   }
 
+  function getChargePolarity(tKey) {
+    if (TINCTURES[tKey] && TINCTURES[tKey].wild) return 'neutral';
+    return ['ruby', 'amber', 'amethyst'].includes(tKey) ? '+' : '-';
+  }
+
+  function hasChargeConflict(sectorIdx) {
+    const lvl = LEVELS[currentLevelIdx];
+    for (let r = 0; r < lvl.rings.length - 1; r++) {
+      const k1 = getSectorTincture(r, sectorIdx);
+      const k2 = getSectorTincture(r + 1, sectorIdx);
+      if (k1 !== k2) {
+        const p1 = getChargePolarity(k1);
+        const p2 = getChargePolarity(k2);
+        if (p1 !== 'neutral' && p1 === p2) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function isSectorAligned(sectorIdx) {
     const lvl = LEVELS[currentLevelIdx];
     const targetKey = lvl.target[sectorIdx];
@@ -401,7 +422,7 @@
 
       // Charged Node medallion
       if (window.ALEMBIC_OBJECTS) {
-        window.ALEMBIC_OBJECTS.drawChargedNode(ctx, nx, ny, t, aligned);
+        window.ALEMBIC_OBJECTS.drawChargedNode(ctx, nx, ny, { ...t, key: lvl.target[s] }, aligned);
       }
     }
 
@@ -504,6 +525,25 @@
         ctx.shadowColor = t.color;
         ctx.shadowBlur = 10;
         ctx.fill();
+        ctx.restore();
+      } else if (hasChargeConflict(s)) {
+        // Visual warning for identical-charge rail conflict
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(midAngle) * 54, Math.sin(midAngle) * 54);
+        ctx.lineTo(Math.cos(midAngle) * 316, Math.sin(midAngle) * 316);
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#ff4757';
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const wx = Math.cos(midAngle) * 185;
+        const wy = Math.sin(midAngle) * 185;
+        ctx.fillStyle = '#ff4757';
+        ctx.font = 'bold 14px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡', wx, wy);
         ctx.restore();
       }
     }
