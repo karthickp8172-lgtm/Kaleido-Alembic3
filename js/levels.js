@@ -40,6 +40,8 @@ window.ALEMBIC_LEVELS = [
     title: 'II. The Alembic\'s Breath',
     sectors: 8,
     heatRate: 0.26,
+    timeLimit: 75,
+    shiftingAxes: true,
     objective: 'Dual-Target Challenge: Align 3 rings across 8 Charged Nodes to isolate two distinct Pure Elixir pairs before the flasks overheat!',
     lore: 'The alembic (from Arabic "al-inbīq") was perfected by 8th-century polymath Jabir ibn Hayyan to separate liquids by boiling and condensation. Split lanes require careful charge balancing.',
     winFact: 'Did you know? Jabir ibn Hayyan\'s distillation apparatus allowed him to isolate acetic acid (vinegar) and paved the way for purifying alcohol and essential oils.',

@@ -10,6 +10,7 @@
   const movesCounter = document.getElementById('moves-counter');
   const resonanceCounter = document.getElementById('resonance-counter');
   const tempCounter = document.getElementById('temp-counter');
+  const timerCounter = document.getElementById('timer-counter');
   const failModal = document.getElementById('fail-modal');
   const btnRetryOverheat = document.getElementById('btn-retry-overheat');
   const pauseModal = document.getElementById('pause-modal');
@@ -65,6 +66,8 @@
   let isWon = false;
   let isFailed = false;
   let isPaused = false;
+  let timeRemaining = null;
+  let lastFrameTime = performance.now();
   let selectedRingIdx = 0;
   let draggingRing = -1;
   let dragStartAngle = 0;
@@ -115,6 +118,11 @@
     isWon = false;
     isFailed = false;
     flaskTemps = [0, 0, 0, 0];
+    timeRemaining = lvl.timeLimit || null;
+    if (timerCounter) {
+      timerCounter.textContent = timeRemaining !== null ? `${Math.ceil(timeRemaining)}s` : '∞';
+      timerCounter.style.color = 'var(--text-main)';
+    }
     hintRingIdx = -1;
     winModal.classList.add('hidden');
     if (failModal) failModal.classList.add('hidden');
@@ -502,6 +510,24 @@
     const radii = getRingRadii(lvl);
     const stepAngle = (Math.PI * 2) / lvl.sectors;
 
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    if (timeRemaining !== null && !isWon && !isFailed && !isPaused && !gameShell.classList.contains('hidden')) {
+      timeRemaining = Math.max(0, timeRemaining - dt);
+      if (timerCounter) {
+        const secs = Math.ceil(timeRemaining);
+        timerCounter.textContent = `${secs}s`;
+        timerCounter.style.color = secs <= 15 ? '#ff4757' : secs <= 30 ? '#f39c12' : 'var(--text-main)';
+      }
+      if (timeRemaining <= 0) {
+        isFailed = true;
+        playChime(196, 0.35);
+        if (failModal) failModal.classList.remove('hidden');
+      }
+    }
+
     const scale = canvas.width / LOGICAL_SIZE;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -575,13 +601,14 @@
 
     // 2b. Horizontal (0°), Vertical (90°), and Diagonal (45°, 135°) Symmetry Axes
     if (window.ALEMBIC_OBJECTS) {
+      const shift = lvl.shiftingAxes ? Math.sin(performance.now() * 0.0005) * (Math.PI / 8) : 0;
       const symmetryAngles = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4];
-      symmetryAngles.forEach((axisAngle, idx) => {
+      symmetryAngles.forEach((baseAngle, idx) => {
         const half = Math.floor(lvl.sectors / 2);
         const sA = idx % lvl.sectors;
         const sB = (sA + half) % lvl.sectors;
         const axisHarmonized = isSectorAligned(sA) && isSectorAligned(sB);
-        window.ALEMBIC_OBJECTS.drawSymmetryAxis(ctx, axisAngle, 314, axisHarmonized || isWon);
+        window.ALEMBIC_OBJECTS.drawSymmetryAxis(ctx, baseAngle + shift, 314, axisHarmonized || isWon);
       });
     }
 
