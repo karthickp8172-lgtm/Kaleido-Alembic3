@@ -18,6 +18,8 @@
   const levelElement = document.getElementById('level-element');
   const levelTitle = document.getElementById('level-title');
   const levelObjective = document.getElementById('level-objective');
+  const validationBanner = document.getElementById('validation-banner');
+  const validationStatus = document.getElementById('validation-status');
   const levelLore = document.getElementById('level-lore');
   const tinctureList = document.getElementById('tincture-list');
   const dialRows = document.getElementById('dial-rows');
@@ -241,15 +243,40 @@
     return true;
   }
 
+  function validatePuzzleState() {
+    const lvl = LEVELS[currentLevelIdx];
+    let alignedCount = 0;
+    let conflictCount = 0;
+    for (let s = 0; s < lvl.sectors; s++) {
+      if (isSectorAligned(s)) alignedCount++;
+      if (hasChargeConflict(s)) conflictCount++;
+    }
+    const nodesConnected = alignedCount === lvl.sectors;
+    const noConflicts = conflictCount === 0;
+    const noOverheat = Math.max(...flaskTemps) < 100;
+
+    if (validationStatus && validationBanner) {
+      if (nodesConnected && noConflicts && noOverheat) {
+        validationStatus.textContent = '✧ All nodes connected, symmetry harmonized & pure elixirs isolated!';
+        validationBanner.style.borderColor = '#2ecc71';
+      } else if (conflictCount > 0) {
+        validationStatus.textContent = `⚡ ${conflictCount} charge conflict${conflictCount > 1 ? 's' : ''} on rails — flasks heating!`;
+        validationBanner.style.borderColor = '#ff4757';
+      } else {
+        validationStatus.textContent = `✦ ${alignedCount}/${lvl.sectors} nodes connected • Symmetry & elixirs stabilizing.`;
+        validationBanner.style.borderColor = 'rgba(229,193,88,0.35)';
+      }
+    }
+
+    return { nodesConnected, noConflicts, noOverheat, alignedCount };
+  }
+
   function updateResonance() {
     const lvl = LEVELS[currentLevelIdx];
-    let aligned = 0;
-    for (let s = 0; s < lvl.sectors; s++) {
-      if (isSectorAligned(s)) aligned++;
-    }
-    const pct = Math.round((aligned / lvl.sectors) * 100);
+    const { alignedCount } = validatePuzzleState();
+    const pct = Math.round((alignedCount / lvl.sectors) * 100);
     resonanceCounter.textContent = `${pct}%`;
-    return aligned;
+    return alignedCount;
   }
 
   function triggerWin() {
