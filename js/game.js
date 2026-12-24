@@ -178,6 +178,13 @@
       targetAngle: r.initialOffset * stepAngle
     }));
 
+    // Cinematic level transition fade
+    if (gameShell) {
+      gameShell.classList.remove('stage-fade');
+      void gameShell.offsetWidth;
+      gameShell.classList.add('stage-fade');
+    }
+
     // Update Grimoire UI
     levelIndicator.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
     if (movesCounter) movesCounter.textContent = '0';
@@ -623,9 +630,22 @@
     if (hintTimer > 0) hintTimer--;
     else hintRingIdx = -1;
 
-    // 1. Outer Stone & Brass Bezel
+    // 1. Subtle Rotating Background Stained-Glass Mandala
     ctx.save();
     ctx.translate(cx, cy);
+
+    ctx.save();
+    ctx.rotate(now * 0.00008);
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * 376, Math.sin(a) * 376);
+    }
+    ctx.strokeStyle = 'rgba(229, 193, 88, 0.07)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
 
     const bezelGrad = ctx.createRadialGradient(0, 0, 300, 0, 0, 365);
     bezelGrad.addColorStop(0, '#1a1d2b');
@@ -679,20 +699,20 @@
 
       // Charged Node medallion
       if (window.ALEMBIC_OBJECTS) {
-        window.ALEMBIC_OBJECTS.drawChargedNode(ctx, nx, ny, { ...t, key: lvl.target[s] }, aligned);
+        window.ALEMBIC_OBJECTS.drawChargedNode(ctx, nx, ny, { ...t, key: lvl.target[s] }, aligned, now);
       }
     }
 
     // 2b. Horizontal (0°), Vertical (90°), and Diagonal (45°, 135°) Symmetry Axes
     if (window.ALEMBIC_OBJECTS) {
-      const shift = lvl.shiftingAxes ? Math.sin(performance.now() * 0.0005) * (Math.PI / 8) : 0;
+      const shift = lvl.shiftingAxes ? Math.sin(now * 0.0005) * (Math.PI / 8) : 0;
       const symmetryAngles = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4];
       symmetryAngles.forEach((baseAngle, idx) => {
         const half = Math.floor(lvl.sectors / 2);
         const sA = idx % lvl.sectors;
         const sB = (sA + half) % lvl.sectors;
         const axisHarmonized = isSectorAligned(sA) && isSectorAligned(sB);
-        window.ALEMBIC_OBJECTS.drawSymmetryAxis(ctx, baseAngle + shift, 314, axisHarmonized || isWon);
+        window.ALEMBIC_OBJECTS.drawSymmetryAxis(ctx, baseAngle + shift, 314, axisHarmonized || isWon, now);
       });
     }
 
@@ -752,7 +772,8 @@
         const sx = Math.cos(mid) * mr;
         const sy = Math.sin(mid) * mr;
         if (window.ALEMBIC_OBJECTS) {
-          window.ALEMBIC_OBJECTS.drawSymmetryShard(ctx, sx, sy, mid + Math.PI / 2, t.color, 12);
+          const sAligned = isSectorAligned((s + ringStates[rIdx].offset) % lvl.sectors);
+          window.ALEMBIC_OBJECTS.drawSymmetryShard(ctx, sx, sy, mid + Math.PI / 2, t.color, 12, sAligned, isHovered, now);
         }
         ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
         ctx.font = '13px Inter, sans-serif';
@@ -770,8 +791,9 @@
       if (aligned) alignedTotal++;
       const midAngle = s * stepAngle - Math.PI / 2 + stepAngle / 2;
       const t = TINCTURES[lvl.target[s]];
+      const polarity = getChargePolarity(lvl.target[s]);
       if (window.ALEMBIC_OBJECTS) {
-        window.ALEMBIC_OBJECTS.drawConnectingRail(ctx, midAngle, 54, 316, t.color, aligned);
+        window.ALEMBIC_OBJECTS.drawConnectingRail(ctx, midAngle, 54, 316, t.color, aligned, now, polarity);
       }
       // Animated energy pulse traveling outward along charged rails
       if (aligned) {
@@ -836,12 +858,12 @@
         const ex = Math.cos(ang + Math.PI / 4) * 356;
         const ey = Math.sin(ang + Math.PI / 4) * 356;
         const tKey = lvl.target[(q * sectorsPerQuad) % lvl.target.length];
-        window.ALEMBIC_OBJECTS.drawElixirContainer(ctx, ex, ey, qRatio, TINCTURES[tKey].color);
+        window.ALEMBIC_OBJECTS.drawElixirContainer(ctx, ex, ey, qRatio, TINCTURES[tKey].color, now);
 
         const fx = Math.cos(ang) * 72;
         const fy = Math.sin(ang) * 72;
         const pureIsolated = qRatio >= 1;
-        window.ALEMBIC_OBJECTS.drawFlask(ctx, fx, fy, TINCTURES[tKey].color, pureIsolated, performance.now());
+        window.ALEMBIC_OBJECTS.drawFlask(ctx, fx, fy, TINCTURES[tKey].color, pureIsolated, now, flaskTemps[q]);
       }
 
       // Update HUD temperature meter & check overheat failure
@@ -904,6 +926,26 @@
       ctx.globalAlpha = p.life;
       ctx.fill();
       ctx.globalAlpha = 1;
+    }
+
+    // 6. Victory & Failure Canvas Overlays
+    if (isWon) {
+      const vr = 60 + ((now * 0.14) % 300);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, vr, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 234, 167, ${1 - vr / 360})`;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    } else if (isFailed) {
+      const flashAlpha = 0.12 + Math.sin(now * 0.01) * 0.08;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 362, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 71, 87, ${flashAlpha})`;
+      ctx.fill();
+      ctx.restore();
     }
 
     ctx.restore();

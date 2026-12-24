@@ -745,3 +745,45 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Button Hover, Glow & Click Feedback Animations */
+button,
+.btn-brass,
+.btn-gold,
+.btn-icon,
+.menu-btn,
+.dial-btn,
+.level-tile {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              border-color 0.22s ease,
+              background 0.22s ease,
+              color 0.22s ease;
+}
+
+.btn-brass:hover,
+.btn-gold:hover,
+.btn-icon:hover,
+.dial-btn:hover,
+.level-tile:hover {
+  transform: translateY(-1px) scale(1.03);
+}
+
+.btn-brass:active,
+.btn-gold:active,
+.btn-icon:active,
+.menu-btn:active,
+.dial-btn:active,
+.level-tile:active {
+  transform: scale(0.96);
+}
+
+/* Cinematic Level Fade Transition */
+.stage-fade {
+  animation: stageFadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stageFadeIn {
+  from { opacity: 0; transform: scale(0.985); }
+  to   { opacity: 1; transform: scale(1); }
+}
